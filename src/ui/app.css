@@ -1,0 +1,57 @@
+:root { --accent: #22d3ee; }
+[data-theme="light"] { --accent: #0891b2; --accent-ink: #fff; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 390px; grid-template-rows: minmax(0, 1fr); gap: 10px; padding: 10px 16px; min-height: 0; }
+.map .panel-body { padding: 0; position: relative; }
+.legend { display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; margin-left: 8px; min-width: 0; }
+.map .panel-head { white-space: nowrap; }
+.legend .chip { cursor: pointer; user-select: none; }
+.legend .chip[aria-pressed="false"] { opacity: .4; text-decoration: line-through; }
+#treemap { width: 100%; height: 100%; display: block; }
+#treemap .leaf { cursor: pointer; transition: opacity .15s; }
+#treemap .leaf rect { stroke: var(--bg); stroke-width: 1.5; }
+#treemap .leaf:hover rect { stroke: var(--text); }
+#treemap .leaf.sel rect { stroke: var(--text); stroke-width: 2.5; }
+#treemap .leaf.dim { opacity: .18; }
+#treemap .leaf.excluded rect { fill-opacity: .12; stroke-dasharray: 4 3; }
+#treemap .leaf.collapsed rect { fill-opacity: .45; }
+#treemap text { pointer-events: none; font-family: var(--sans); }
+#treemap .gl { fill: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-2); border: 1px solid var(--border-2); border-radius: 8px; padding: 7px 10px; font-size: 12px; display: none; max-width: 340px; z-index: 3; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+.side { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
+.side .panel { flex: none; }
+.side .surgery { flex: 1 1 0; min-height: 0; }
+.side .insp { flex: 0 0 auto; }
+.side .insp .panel-body { max-height: 170px; }
+.price { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--border); background: var(--raised); border-radius: 7px; padding: 0 8px; color: var(--dim); height: 30px; }
+.price input { width: 46px; border: 0; background: transparent; outline: none; color: var(--text); text-align: right; -moz-appearance: textfield; }
+.price input::-webkit-inner-spin-button { display: none; }
+.app { overflow-x: hidden; }
+.insp h3 { margin: 0 0 6px; font-size: 13.5px; word-break: break-all; }
+.insp .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.insp pre { max-height: 40px; overflow: auto; background: var(--raised); border: 1px solid var(--border); border-radius: 7px; padding: 8px; }
+.find { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 7px; background: var(--raised); }
+.find.on { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+.find .t { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.find .t span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.find .w { color: var(--dim); font-size: 12px; margin: 2px 0 6px; }
+.find .acts { display: flex; gap: 5px; }
+.find .acts .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.savings { display: flex; align-items: baseline; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.savings b { font-size: 18px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.exports { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px; }
+.exports .btn { font-size: 12px; padding: 4px 6px; }
+.exports .btn { justify-content: center; }
+.timeline { margin: 0 16px 10px; }
+.timeline .panel-body { padding: 8px 12px 10px; }
+.tl-wrap { display: flex; align-items: center; gap: 12px; }
+#tlsvg { flex: 1; height: 40px; width: 100%; display: block; cursor: pointer; }
+#tlsvg .b { fill: var(--border-2); }
+#tlsvg .b.on { fill: var(--accent); }
+#tlsvg .b.cur { fill: var(--text); }
+#tlsvg .cmp { stroke: #f472b6; stroke-width: 1.5; stroke-dasharray: 3 3; }
+#tlsvg .lim { stroke: var(--bad); stroke-width: 1; stroke-dasharray: 2 4; opacity: .7; }
+#scrub { width: 100%; accent-color: var(--accent); }
+.tl-meta { min-width: 250px; font-size: 12px; color: var(--muted); }
+.tl-meta b { color: var(--text); }
+@media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } .map { height: 520px; } }
+#treemap .leaf.excluded text { fill: var(--muted); }

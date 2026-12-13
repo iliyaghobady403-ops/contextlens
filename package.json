@@ -1,0 +1,49 @@
+{
+  "name": "contextlens",
+  "version": "1.0.0",
+  "description": "Free, open-source, 100% client-side treemap & Context Surgery studio for AI coding agent sessions (Claude Code, Codex, Cursor, OpenAI JSONL).",
+  "type": "module",
+  "bin": {
+    "contextlens": "bin/contextlens.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "index.html",
+    "llms.txt",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node bin/contextlens.js",
+    "test": "node --test test/*.test.js",
+    "test:unit": "node --test test/unit.test.js",
+    "screenshot": "node tools/screenshot.js"
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "context-window",
+    "llm",
+    "tokens",
+    "treemap",
+    "ai-agents",
+    "context-engineering",
+    "cursor",
+    "token-counter"
+  ],
+  "author": "qyyur (https://t.me/qyyur)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iliyaghobady403-ops/contextlens.git"
+  },
+  "homepage": "https://iliyaghobady403-ops.github.io/contextlens/",
+  "bugs": "https://github.com/iliyaghobady403-ops/contextlens/issues",
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}
