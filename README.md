@@ -34,14 +34,14 @@ Agents silently fill their context with lockfiles, install logs, verbose test ou
 
 Codex tool outputs often include screenshots or audio as base64. Earlier versions counted that base64 as text, which could inflate a session to millions of tokens. Contextlens now detects `input_image` / `input_audio` parts and estimates them by pixel size (about pixels / 750, capped at the 1568px resize), so the treemap matches what the model was actually billed.
 
-For Codex sessions the CLI also prints the input-token count Codex itself recorded on its last request, so you can compare the estimate with the real number, and it uses the context window reported in the log. The studio compares Codex sessions against GPT-5 by default instead of Claude Sonnet.
+For Codex sessions the CLI also prints the input-token count Codex itself recorded on its last request, so you can compare the estimate with the real number, and it uses the context window reported in the log. Both the CLI and the studio pick the comparison model from the session itself when the log records one (Codex and Claude Code both do), for example GPT-6.3 Astra or Claude Opus 5.5; otherwise Codex sessions fall back to GPT-5 and everything else to Claude Sonnet 4.x.
 
 ## Features
 
 - 🗺️ **Proportional treemap** (WizTree-style) of every block — system prompt, user turns, assistant, tool calls, tool output, files read, compaction summaries. Hover/click for tokens, % of window and $ per request.
 - ⏱️ **Timeline scrubber** — watch the context grow turn by turn; **compaction events** visibly wipe earlier blocks. Press *Space* to play.
 - 🩺 **Context Surgery** — auto-detects lockfiles, install logs, verbose test logs, build artifacts, minified bundles, base64 blobs and duplicate reads; **exclude / collapse** with live token & dollar savings.
-- 💸 **Target model picker** — Claude Sonnet/Opus/Haiku, GPT-5 / mini, GPT-4.1, Gemini 2.5 Pro/Flash, DeepSeek, Qwen3 Coder, with editable $/1M and a context-window gauge.
+- 💸 **Target model picker** — Claude Sonnet/Opus/Fable/Haiku 5.x and 4.x, GPT-6.3 Astra / 6.2 Sol / 6.1 Terra / 6 Luna, GPT-5 / mini, GPT-4.1, Gemini 4 Carbon/Neon and 2.5 Pro/Flash, DeepSeek, Qwen3 Coder, with editable $/1M (list prices checked 2026-12-15) and a context-window gauge.
 - 📦 **1-click exports** — trimmed context pack (.md), **`.claudeignore⟩**, **`CLAUDE.md⟩ context-hygiene rules**, JSON report, treemap **PNG/SVG**.
 - 📂 **Drag & drop** `.jsonl⟩ / `.json⟩ / `.txt⟩, or paste. Understands Claude Code JSONL, Codex rollout JSONL, OpenAI chat JSON, Cursor/plain-text exports and repomix/gitingest dumps.
 - ⌨️ **Keyboard-first** with a `⌘K⟩ command palette, dark (default) and light themes.
@@ -68,7 +68,7 @@ For Codex sessions the CLI also prints the input-token count Codex itself record
 
 **Browser (1 second):** open **https://iliyaghobady403-ops.github.io/contextlens/**, then drop your session file on the page.
 
-**Local studio (Node 18+):**
+**Local studio (Node 20+):**
 
 ~~~bash
 npx github:iliyaghobady403-ops/contextlens            # opens http://localhost:4173

@@ -128,6 +128,7 @@ function parseClaudeCode(objs) {
         else if (c.type === "text") B.add("user", "User", c.text);
       }
     } else if (role === "assistant") {
+      if (!B.model && typeof msg.model === "string" && msg.model && msg.model !== "<synthetic>") B.model = msg.model;
       const arr = Array.isArray(content) ? content : [{ type: "text", text: partsToText(content) }];
       for (const c of arr) {
         if (c.type === "text") B.add("assistant", "Assistant", c.text);

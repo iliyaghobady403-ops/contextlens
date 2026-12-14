@@ -4,7 +4,7 @@ import { estimateTokens, formatTokens, formatUSD } from "../src/core/tokens.js";
 import { parseSession, detectFormat, parseText } from "../src/core/parse.js";
 import { tokenize, liveBlocks, growth, findNoise, applySurgery, collapseText, byKind } from "../src/core/analyze.js";
 import { squarify, nestedTreemap } from "../src/core/treemap.js";
-import { getModel, costUSD, MODELS } from "../src/core/models.js";
+import { getModel, costUSD, MODELS, matchModel } from "../src/core/models.js";
 import { ignoreFile, agentRules, contextPack, report } from "../src/core/export.js";
 import { PRESETS, claudeCodeSample } from "../src/core/sample.js";
 
@@ -29,7 +29,7 @@ test("formatters", () => {
 
 test("cost per model", () => {
   assert.equal(costUSD(1_000_000, getModel("claude-sonnet")), 3);
-  assert.equal(getModel("nope").id, MODELS[0].id);
+  assert.equal(getModel("nope").id, "claude-sonnet");
 });
 
 test("detects Claude Code JSONL and links tool_use -> tool_result as file reads", () => {
@@ -203,4 +203,30 @@ test("codex inline images are counted by size, not base64 length", async () => {
   // 1280x800 image ~= 1365 tokens; base64 length would have been ~100k chars.
   assert.ok(total < 3000, "total " + total);
   assert.ok(total > 1000, "total " + total);
+});
+
+test("model strings from Dec 2026 logs map to current reference rows", () => {
+  assert.equal(matchModel("gpt-6.3-astra").window, 1050000);
+  assert.equal(matchModel("openai/gpt-6.2-sol").id, "gpt-6.2-sol");
+  assert.equal(matchModel("claude-sonnet-5-5").input, 2);
+  assert.equal(matchModel("claude-opus-4-7-20260301").id, "claude-opus-5-5");
+  assert.equal(matchModel("claude-sonnet-4-5-20250929").id, "claude-sonnet");
+  assert.equal(matchModel("gemini-4-argon").id, "gemini-4-carbon");
+  assert.equal(matchModel("some-new-model"), undefined);
+  assert.equal(getModel("nope").id, "claude-sonnet");
+  const line = (o) => JSON.stringify(o);
+  const log = [
+    line({ type: "user", sessionId: "s", uuid: "u1", message: { role: "user", content: "hi" } }),
+    line({ type: "assistant", sessionId: "s", uuid: "u2", message: { role: "assistant", model: "claude-opus-5-5", content: [{ type: "text", text: "hello" }] } }),
+  ].join("\n");
+  assert.equal(parseSession(log).model, "claude-opus-5-5");
+});
+
+test("CLI: missing files and bad input give a one-line error and exit 2", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const run = (...a) => spawnSync(process.execPath, ["bin/contextlens.js", ...a], { encoding: "utf8" });
+  const r = run("analyze", "/definitely/missing.jsonl");
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /^contextlens: file not found: /);
+  assert.doesNotMatch(r.stderr, /    at /);
 });

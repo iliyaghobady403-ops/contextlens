@@ -1,7 +1,7 @@
 import { parseSession } from "../core/parse.js";
 import { tokenize, liveBlocks, growth, byKind, findNoise, applySurgery, KIND_META } from "../core/analyze.js";
 import { nestedTreemap } from "../core/treemap.js";
-import { MODELS, getModel, costUSD } from "../core/models.js";
+import { MODELS, getModel, matchModel, costUSD } from "../core/models.js";
 import { formatTokens as ft, formatUSD } from "../core/tokens.js";
 import { contextPack, ignoreFile, agentRules, report } from "../core/export.js";
 import { PRESETS } from "../core/sample.js";
@@ -16,7 +16,10 @@ function load(text, name, presetId = null) {
   if (!s.turns.length) { toast("Nothing to analyze in " + name); return; }
   S.session = s; S.name = name; S.preset = presetId; S.plan = new Map(); S.sel = null; S.turn = s.turns.length - 1;
   // Codex sessions: compare against a GPT model instead of the Claude default.
-  if (s.format === "codex" && S.model.family === "anthropic" && !S.userPickedModel) { S.model = getModel("gpt-5"); $("#model").value = S.model.id; $("#price").value = S.model.input; }
+  if (!S.userPickedModel) {
+    const m = matchModel(s.model) || (s.format === "codex" && S.model.family === "anthropic" ? getModel("gpt-5") : null);
+    if (m) { S.model = m; $("#model").value = S.model.id; $("#price").value = S.model.input; }
+  }
   retokenize();
   $("#scrub").max = s.turns.length - 1; $("#scrub").value = S.turn;
   if (presetId) history.replaceState(null, "", "#" + presetId);
@@ -110,7 +113,7 @@ function renderFindings() {
   const { findings, surgery, total } = view;
   $("#findcount").textContent = findings.length ? "· " + findings.length + " suggestion(s)" : "";
   $("#savings").innerHTML = "<b>−" + ft(surgery.saved) + "</b><span>tokens · " + (total ? ((surgery.saved / total) * 100).toFixed(1) : 0) + "% · " + formatUSD(cost(surgery.saved)) + " saved / request</span>";
-  if (!findings.length) { $("#finds").innerHTML = '<div class="empty">No noisy blocks detected at this turn 🎉</div>'; return; }
+  if (!findings.length) { $("#finds").innerHTML = '<div class="empty">No noisy blocks detected at this turn</div>'; return; }
   $("#finds").innerHTML = findings.map((f) => {
     const cur = S.plan.get(f.blockIds[0]) || "keep";
     return '<div class="find' + (cur !== "keep" ? " on" : "") + '"><div class="t"><span title="' + esc(f.title) + '">' + esc(f.title) + '</span><span class="badge ' + (f.share > 0.25 ? "bad" : f.share > 0.08 ? "warn" : "dim") + '">' + ft(f.tokens) + " · " + (f.share * 100).toFixed(0) + '%</span></div><div class="w">' + esc(f.why) + '</div><div class="acts">' +

@@ -7,9 +7,14 @@ import { spawn } from "node:child_process";
 import { createServer, listen } from "./serve.js";
 import { parseSession } from "../src/core/parse.js";
 import { tokenize, liveBlocks, findNoise, byKind, KIND_META } from "../src/core/analyze.js";
-import { MODELS, getModel, costUSD } from "../src/core/models.js";
+import { MODELS, getModel, matchModel, costUSD } from "../src/core/models.js";
 import { formatTokens as ft, formatUSD } from "../src/core/tokens.js";
 import { ignoreFile, agentRules, report } from "../src/core/export.js";
+// Friendly errors instead of stack traces (missing files, bad JSON).
+const fail = (e) => { console.error("contextlens: " + (e && e.code === "ENOENT" ? "file not found: " + e.path : e && e.code === "EISDIR" ? "expected a file, got a directory" : (e && e.message) || String(e))); process.exit(2); };
+process.on("uncaughtException", fail);
+process.on("unhandledRejection", fail);
+
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -27,7 +32,9 @@ async function serve() {
 async function analyze(file) {
   const s0 = parseSession(await readFile(file, "utf8"));
   // Default the comparison model from the session itself: Codex sessions record their model.
-  const model = { ...getModel(opt("model", s0.format === "codex" ? "gpt-5" : "claude-sonnet")) };
+  // Default the comparison model from the session itself (Codex and Claude Code both record it).
+  const model = { ...(opt("model") ? getModel(opt("model")) : matchModel(s0.model) || getModel(s0.format === "codex" ? "gpt-5" : "claude-sonnet")) };
+  if (opt("model") && !MODELS.some((m) => m.id === opt("model"))) console.error("contextlens: unknown --model " + opt("model") + ", using " + model.name + " (see: contextlens models)");
   if (s0.reportedWindow && !opt("model")) model.window = s0.reportedWindow;
   if (opt("price")) model.input = +opt("price");
   const s = tokenize(s0, model.factor);
@@ -58,7 +65,7 @@ async function analyze(file) {
 const [cmd, a1] = args;
 if (flag("help") || cmd === "-h" || cmd === "help") console.log(HELP);
 else if (!cmd || cmd === "serve" || cmd.startsWith("--")) await serve();
-else if (cmd === "models") for (const m of MODELS) console.log(m.id.padEnd(14) + m.name.padEnd(20) + ft(m.window).padStart(6) + "  $" + m.input + "/M in");
+else if (cmd === "models") for (const m of MODELS) console.log(m.id.padEnd(19) + m.name.padEnd(20) + ft(m.window).padStart(6) + "  $" + m.input + "/M in");
 else if (cmd === "analyze" && a1) await analyze(a1);
 else if (cmd === "demo") { const { claudeCodeSample } = await import("../src/core/sample.js"); const { writeFile: wf } = await import("node:fs/promises"); const { tmpdir } = await import("node:os"); const p = tmpdir() + "/contextlens-demo-session.jsonl"; await wf(p, claudeCodeSample()); await analyze(p); }
 else { console.log(HELP); process.exit(2); }

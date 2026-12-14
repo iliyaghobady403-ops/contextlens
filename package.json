@@ -41,7 +41,7 @@
   "homepage": "https://iliyaghobady403-ops.github.io/contextlens/",
   "bugs": "https://github.com/iliyaghobady403-ops/contextlens/issues",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0"
