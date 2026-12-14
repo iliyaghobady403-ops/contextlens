@@ -6,11 +6,58 @@
 
 const READ_TOOLS = /^(read|read_file|view|cat|open_file|readfile|str_replace_based_edit_tool)$/i;
 
+// Inline images (Codex input_image, Claude image blocks) are billed by pixel
+// size, not by the length of their base64 payload. Estimate from the decoded
+// dimensions and emit a marker that the tokenizer turns into that estimate.
+const IMG_MARK = "\u0000IMG:";
+
+function imageDims(url) {
+  if (typeof url !== "string") return null;
+  const i = url.indexOf(",");
+  if (!url.startsWith("data:image") || i < 0) return null;
+  let buf;
+  try { buf = Buffer.from(url.slice(i + 1, i + 200000), "base64"); } catch { return null; }
+  try {
+    if (buf.length > 24 && buf[0] === 0x89 && buf[1] === 0x50) return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+    if (buf.length > 10 && buf[0] === 0xff && buf[1] === 0xd8) {
+      let p = 2;
+      while (p + 9 < buf.length) {
+        if (buf[p] !== 0xff) { p++; continue; }
+        const m = buf[p + 1];
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: buf.readUInt16BE(p + 5), w: buf.readUInt16BE(p + 7) };
+        p += 2 + buf.readUInt16BE(p + 2);
+      }
+    }
+    if (buf.length > 30 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP") {
+      const kind = buf.toString("ascii", 12, 16);
+      if (kind === "VP8X") return { w: 1 + buf.readUIntLE(24, 3), h: 1 + buf.readUIntLE(27, 3) };
+      if (kind === "VP8 ") return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
+    }
+  } catch {}
+  return null;
+}
+
+export function imageTokens(part) {
+  const u = part.image_url ?? part.source?.data ?? part.source?.url;
+  const url = typeof u === "string" ? u : u?.url;
+  if (/audio/.test(part.type || "")) return 500; // audio is billed by duration, not payload size
+  const d = imageDims(url);
+  if (!d || !d.w || !d.h) return 1100; // typical screenshot when dimensions are unknown
+  // Anthropic-style estimate: pixels / 750, capped near the 1568px long-edge resize.
+  const scale = Math.min(1, 1568 / Math.max(d.w, d.h));
+  return Math.max(85, Math.round((d.w * scale * d.h * scale) / 750));
+}
+
+function isImagePart(c) {
+  return c && typeof c === "object" && (/^(input_|output_)?(image|audio)(_url)?$/.test(c.type || ""));
+}
+
 function partsToText(content) {
   if (content == null) return "";
   if (typeof content === "string") return content;
-  if (Array.isArray(content)) return content.map((c) => (typeof c === "string" ? c : c.text ?? c.content ?? (c.type === "image" ? "[image]" : JSON.stringify(c)))).map((x) => (typeof x === "string" ? x : partsToText(x))).join("\n");
+  if (Array.isArray(content)) return content.map((c) => (typeof c === "string" ? c : isImagePart(c) ? IMG_MARK + imageTokens(c) + "\u0000[image]" : c.text ?? c.content ?? JSON.stringify(c))).map((x) => (typeof x === "string" ? x : partsToText(x))).join("\n");
   if (typeof content === "object") return content.text ?? JSON.stringify(content);
+  if (isImagePart(content)) return IMG_MARK + imageTokens(content) + "\u0000[image]";
   return String(content);
 }
 
@@ -52,7 +99,13 @@ class Builder {
     this.compactions.push(t.index);
     this.add("summary", "Compaction summary", summary || "[context compacted]");
   }
-  done() { return { format: this.format, turns: this.turns.filter((t) => t.blocks.length), compactions: this.compactions }; }
+  done() {
+    const s = { format: this.format, turns: this.turns.filter((t) => t.blocks.length), compactions: this.compactions };
+    if (this.model) s.model = this.model;
+    if (this.window) s.reportedWindow = this.window;
+    if (this.reportedContext) s.reportedContext = this.reportedContext;
+    return s;
+  }
 }
 
 function parseClaudeCode(objs) {
@@ -88,6 +141,14 @@ function parseClaudeCode(objs) {
 
 function parseCodex(objs) {
   const B = new Builder("codex");
+  for (const o of objs) {
+    const p = o.payload || o;
+    if (!B.model && (o.type === "session_meta" || o.type === "turn_context") && p.model) B.model = String(p.model);
+    if (o.type === "event_msg" && p.type === "token_count" && p.info) {
+      if (p.info.model_context_window) B.window = Number(p.info.model_context_window);
+      if (p.info.last_token_usage?.input_tokens) B.reportedContext = Number(p.info.last_token_usage.input_tokens);
+    }
+  }
   for (const o of objs) {
     const p = o.payload || o;
     const type = o.type === "response_item" || o.type === "compacted" ? (o.type === "compacted" ? "compacted" : p.type) : o.type;

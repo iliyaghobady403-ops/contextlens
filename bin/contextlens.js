@@ -25,9 +25,12 @@ async function serve() {
 }
 
 async function analyze(file) {
-  const model = getModel(opt("model", "claude-sonnet"));
+  const s0 = parseSession(await readFile(file, "utf8"));
+  // Default the comparison model from the session itself: Codex sessions record their model.
+  const model = { ...getModel(opt("model", s0.format === "codex" ? "gpt-5" : "claude-sonnet")) };
+  if (s0.reportedWindow && !opt("model")) model.window = s0.reportedWindow;
   if (opt("price")) model.input = +opt("price");
-  const s = tokenize(parseSession(await readFile(file, "utf8")), model.factor);
+  const s = tokenize(s0, model.factor);
   const blocks = liveBlocks(s); const findings = findNoise(blocks);
   const total = blocks.reduce((a, b) => a + b.tokens, 0);
   if (flag("json")) { console.log(report(s, blocks, findings, model)); }
@@ -36,6 +39,7 @@ async function analyze(file) {
   else {
     const pct = (x) => ((x / total) * 100).toFixed(1).padStart(5) + "%";
     console.log("\n  " + basename(file) + "  ·  " + s.format + "  ·  " + s.turns.length + " turns  ·  " + s.compactions.length + " compaction(s)");
+    if (s.reportedContext) console.log("  reported by Codex on its last request: " + ft(s.reportedContext) + " input tokens" + (s.model ? " (" + s.model + ")" : ""));
     console.log("  context: " + ft(total) + " / " + ft(model.window) + " tokens (" + ((total / model.window) * 100).toFixed(0) + "% of " + model.name + ")  ·  " + formatUSD(costUSD(total, model)) + " per request\n");
     for (const [k, v] of Object.entries(byKind(blocks)).sort((a, b) => b[1] - a[1])) console.log("  " + KIND_META[k].name.padEnd(22) + ft(v).padStart(7) + pct(v));
     console.log("\n  Top blocks:");

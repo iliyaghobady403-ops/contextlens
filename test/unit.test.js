@@ -178,3 +178,29 @@ test("exports: ignore file, agent rules, context pack, json report", () => {
   const j = JSON.parse(report(s, live, findNoise(live), getModel("gpt-5")));
   assert.equal(j.tool, "contextlens"); assert.equal(j.window, 400000); assert.ok(!("text" in j.blocks[0]));
 });
+
+// Codex tool outputs can carry inline images/audio as base64. They must be
+// counted by pixel size, not by the length of the base64 payload.
+test("codex inline images are counted by size, not base64 length", async () => {
+  const { parseSession } = await import("../src/core/parse.js");
+  const { tokenize, liveBlocks } = await import("../src/core/analyze.js");
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(1280, 0); ihdr.writeUInt32BE(800, 4);
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from([0, 0, 0, 13]), Buffer.from("IHDR"), ihdr, Buffer.alloc(4)]);
+  const b64 = png.toString("base64") + "A".repeat(400000); // payload length must not matter
+  const lines = [
+    { type: "session_meta", payload: { id: "x", model: "gpt-6.3-astra" } },
+    { type: "response_item", payload: { type: "message", role: "user", content: [{ type: "input_text", text: "look at this" }] } },
+    { type: "response_item", payload: { type: "custom_tool_call", call_id: "c1", name: "exec", input: "screenshot" } },
+    { type: "response_item", payload: { type: "custom_tool_call_output", call_id: "c1", output: [{ type: "input_text", text: "done" }, { type: "input_image", image_url: "data:image/png;base64," + b64 }] } },
+    { type: "event_msg", payload: { type: "token_count", info: { model_context_window: 258400, last_token_usage: { input_tokens: 2000 } } } },
+  ];
+  const s = parseSession(lines.map((l) => JSON.stringify(l)).join("\n"));
+  assert.equal(s.format, "codex");
+  assert.equal(s.model, "gpt-6.3-astra");
+  assert.equal(s.reportedWindow, 258400);
+  tokenize(s);
+  const total = liveBlocks(s).reduce((a, b) => a + b.tokens, 0);
+  // 1280x800 image ~= 1365 tokens; base64 length would have been ~100k chars.
+  assert.ok(total < 3000, "total " + total);
+  assert.ok(total > 1000, "total " + total);
+});

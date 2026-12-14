@@ -30,6 +30,12 @@ Agents silently fill their context with lockfiles, install logs, verbose test ou
 
 **Free, open-source alternative to** squinting at `/context⟩, paid "LLM observability" SaaS, and pasting logs into ad-filled online token counters.
 
+## Codex sessions with screenshots
+
+Codex tool outputs often include screenshots or audio as base64. Earlier versions counted that base64 as text, which could inflate a session to millions of tokens. Contextlens now detects `input_image` / `input_audio` parts and estimates them by pixel size (about pixels / 750, capped at the 1568px resize), so the treemap matches what the model was actually billed.
+
+For Codex sessions the CLI also prints the input-token count Codex itself recorded on its last request, so you can compare the estimate with the real number, and it uses the context window reported in the log. The studio compares Codex sessions against GPT-5 by default instead of Claude Sonnet.
+
 ## Features
 
 - 🗺️ **Proportional treemap** (WizTree-style) of every block — system prompt, user turns, assistant, tool calls, tool output, files read, compaction summaries. Hover/click for tokens, % of window and $ per request.

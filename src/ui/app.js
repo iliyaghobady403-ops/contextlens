@@ -15,6 +15,8 @@ function load(text, name, presetId = null) {
   const s = parseSession(text);
   if (!s.turns.length) { toast("Nothing to analyze in " + name); return; }
   S.session = s; S.name = name; S.preset = presetId; S.plan = new Map(); S.sel = null; S.turn = s.turns.length - 1;
+  // Codex sessions: compare against a GPT model instead of the Claude default.
+  if (s.format === "codex" && S.model.family === "anthropic" && !S.userPickedModel) { S.model = getModel("gpt-5"); $("#model").value = S.model.id; $("#price").value = S.model.input; }
   retokenize();
   $("#scrub").max = s.turns.length - 1; $("#scrub").value = S.turn;
   if (presetId) history.replaceState(null, "", "#" + presetId);
@@ -170,7 +172,7 @@ const toggleTheme = initTheme("contextlens-theme");
 // ---- wiring
 $("#model").innerHTML = MODELS.map((m) => '<option value="' + m.id + '">' + esc(m.name) + " · " + ft(m.window) + "</option>").join("");
 $("#model").value = S.model.id; $("#price").value = S.model.input;
-$("#model").onchange = (e) => { S.model = getModel(e.target.value); S.price = null; $("#price").value = S.model.input; retokenize(); render(); };
+$("#model").onchange = (e) => { S.userPickedModel = true; S.model = getModel(e.target.value); S.price = null; $("#price").value = S.model.input; retokenize(); render(); };
 $("#price").oninput = (e) => { const v = parseFloat(e.target.value); S.price = isFinite(v) ? v : null; render(); };
 $("#presets").onclick = (e) => { const b = e.target.closest("[data-p]"); if (b) loadPreset(b.dataset.p); };
 $("#q").oninput = (e) => { S.q = e.target.value.trim(); renderMap(); };

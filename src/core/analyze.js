@@ -18,7 +18,10 @@ export const KIND_META = {
 };
 
 export function tokenize(session, factor = 1) {
-  for (const t of session.turns) for (const b of t.blocks) b.tokens = estimateTokens(b.text, factor) + (b.kind === "tool_call" ? 8 : 4);
+  for (const t of session.turns) for (const b of t.blocks) { let img = 0;
+      const text = b.text.replace(/\u0000IMG:(\d+)\u0000/g, (_, n) => { img += Number(n); return ""; });
+      b.tokens = estimateTokens(text, factor) + img + (b.kind === "tool_call" ? 8 : 4);
+      if (img) b.imageTokens = img; }
   return session;
 }
 
